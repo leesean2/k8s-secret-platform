@@ -1,0 +1,260 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-secret-platform-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  secret-platform-overview.json: |
+    {
+      "annotations": { "list": [] },
+      "editable": true,
+      "fiscalYearStartMonth": 0,
+      "graphTooltip": 1,
+      "id": null,
+      "links": [],
+      "panels": [
+        {
+          "title": "Platform Status",
+          "type": "row",
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+          "collapsed": false
+        },
+        {
+          "title": "Gatekeeper 정책 위반 (Total)",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 6, "x": 0, "y": 1 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "thresholds" },
+              "thresholds": {
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "yellow", "value": 1 },
+                  { "color": "red", "value": 5 }
+                ]
+              }
+            }
+          },
+          "targets": [
+            {
+              "expr": "sum(gatekeeper_violations) or vector(0)",
+              "legendFormat": "위반 수"
+            }
+          ]
+        },
+        {
+          "title": "ExternalSecret 동기화 상태",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 6, "x": 6, "y": 1 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "thresholds" },
+              "thresholds": {
+                "steps": [
+                  { "color": "red", "value": null },
+                  { "color": "green", "value": 1 }
+                ]
+              },
+              "mappings": [
+                { "options": { "0": { "text": "FAIL" } }, "type": "value" },
+                { "options": { "1": { "text": "SYNCED" } }, "type": "value" }
+              ]
+            }
+          },
+          "targets": [
+            {
+              "expr": "min(externalsecret_status_condition{condition=\"Ready\",status=\"True\"}) or vector(0)",
+              "legendFormat": "동기화"
+            }
+          ]
+        },
+        {
+          "title": "Sealed Secrets 복호화 수",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 6, "x": 12, "y": 1 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "thresholds" },
+              "thresholds": {
+                "steps": [
+                  { "color": "blue", "value": null }
+                ]
+              }
+            }
+          },
+          "targets": [
+            {
+              "expr": "sum(sealed_secrets_controller_unseal_requests_total) or vector(0)",
+              "legendFormat": "복호화 수"
+            }
+          ]
+        },
+        {
+          "title": "Secret 총 개수 (Opaque)",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 6, "x": 18, "y": 1 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "thresholds" },
+              "thresholds": {
+                "steps": [
+                  { "color": "purple", "value": null }
+                ]
+              }
+            }
+          },
+          "targets": [
+            {
+              "expr": "count(kube_secret_info{type=\"Opaque\"}) or vector(0)",
+              "legendFormat": "Opaque Secrets"
+            }
+          ]
+        },
+        {
+          "title": "Metrics Over Time",
+          "type": "row",
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 },
+          "collapsed": false
+        },
+        {
+          "title": "Gatekeeper 정책 위반 추이",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "palette-classic" },
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 20,
+                "showPoints": "auto"
+              }
+            }
+          },
+          "targets": [
+            {
+              "expr": "sum by (constraint_kind) (gatekeeper_violations)",
+              "legendFormat": "{{constraint_kind}}"
+            }
+          ]
+        },
+        {
+          "title": "ExternalSecret 동기화 지연 시간",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "palette-classic" },
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 20,
+                "showPoints": "auto"
+              },
+              "unit": "s"
+            }
+          },
+          "targets": [
+            {
+              "expr": "sum by (name, namespace) (externalsecret_sync_calls_total)",
+              "legendFormat": "{{namespace}}/{{name}}"
+            }
+          ]
+        },
+        {
+          "title": "Sealed Secrets 복호화 요청 추이",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 14 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "palette-classic" },
+              "custom": { "lineWidth": 2, "fillOpacity": 20 }
+            }
+          },
+          "targets": [
+            {
+              "expr": "rate(sealed_secrets_controller_unseal_requests_total[5m])",
+              "legendFormat": "복호화 요청/s"
+            },
+            {
+              "expr": "rate(sealed_secrets_controller_unseal_errors_total[5m])",
+              "legendFormat": "복호화 에러/s"
+            }
+          ]
+        },
+        {
+          "title": "네임스페이스별 Secret 현황",
+          "type": "bargauge",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 14 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "palette-classic" },
+              "thresholds": {
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "yellow", "value": 5 },
+                  { "color": "red", "value": 10 }
+                ]
+              }
+            }
+          },
+          "targets": [
+            {
+              "expr": "count by (namespace) (kube_secret_info{type=\"Opaque\", namespace=~\"dev|staging|prod\"})",
+              "legendFormat": "{{namespace}}"
+            }
+          ]
+        },
+        {
+          "title": "Component Health",
+          "type": "row",
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 22 },
+          "collapsed": false
+        },
+        {
+          "title": "컴포넌트 Pod 상태",
+          "type": "table",
+          "gridPos": { "h": 6, "w": 24, "x": 0, "y": 23 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "kube_pod_status_ready{condition=\"true\", namespace=~\"kube-system|vault|external-secrets|gatekeeper-system|cert-manager|default\", pod=~\".*sealed.*|.*vault.*|.*external-secrets.*|.*gatekeeper.*|.*reloader.*|.*cert-manager.*\"}",
+              "format": "table",
+              "instant": true,
+              "legendFormat": ""
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "namespace": true,
+                  "pod": true,
+                  "Value": true
+                },
+                "renameByName": {
+                  "namespace": "Namespace",
+                  "pod": "Pod",
+                  "Value": "Ready (1=True)"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "schemaVersion": 39,
+      "tags": ["secret-platform", "security"],
+      "templating": { "list": [] },
+      "time": { "from": "now-1h", "to": "now" },
+      "title": "Secret Management Platform Overview",
+      "uid": "secret-platform-overview"
+    }

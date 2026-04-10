@@ -1,0 +1,28 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: secret-platform
+nodes:
+  - role: control-plane
+    kubeadmConfigPatches:
+      - |
+        kind: ClusterConfiguration
+        apiServer:
+          extraArgs:
+            # etcd 암호화 설정을 나중에 추가할 수 있도록 준비
+            audit-log-path: /var/log/kubernetes/audit.log
+            audit-log-maxage: "7"
+            audit-log-maxbackup: "3"
+    extraPortMappings:
+      # NodePort for Grafana
+      - containerPort: 30300
+        hostPort: 30300
+        protocol: TCP
+      # NodePort for sample app
+      - containerPort: 30080
+        hostPort: 30080
+        protocol: TCP
+      # NodePort for Vault UI (Phase 3)
+      - containerPort: 30200
+        hostPort: 30200
+        protocol: TCP
+

@@ -1,0 +1,31 @@
+# Vault dev 모드 설정 (kind 클러스터용)
+# dev 모드: 자동 unseal, 인메모리 스토리지, root token = "root"
+server:
+  dev:
+    enabled: true
+    devRootToken: "root"
+
+  # 리소스 제한 (kind 싱글노드 환경)
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+  # NodePort로 Vault UI 노출
+  service:
+    type: NodePort
+    nodePort: 30200
+
+  # Vault 로그 레벨
+  logLevel: info
+
+# Vault UI 활성화
+ui:
+  enabled: true
+
+# injector 비활성화 (ESO로 대체)
+injector:
+  enabled: false

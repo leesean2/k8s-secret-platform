@@ -1,0 +1,68 @@
+---
+# 정책 1: 관리 도구 없는 평문 Secret 생성 차단
+# enforcementAction: dryrun → warn → deny 단계적 적용
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRequireSecretManager
+metadata:
+  name: require-secret-manager
+spec:
+  # ⚠️ 처음에는 dryrun으로 시작 → 검증 후 deny로 전환
+  enforcementAction: deny
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Secret"]
+    namespaces:
+      - dev
+      - staging
+      - prod
+    # 시스템 네임스페이스 제외
+    excludedNamespaces:
+      - kube-system
+      - kube-public
+      - cert-manager
+      - vault
+      - external-secrets
+      - secret-system
+      - monitoring
+      - gatekeeper-system
+  parameters:
+    allowedAnnotations:
+      # Sealed Secrets가 관리하는 Secret
+      - "sealedsecrets.bitnami.com/managed"
+      # Helm이 관리하는 Secret
+      - "meta.helm.sh/release-name"
+    allowedLabels:
+      # External Secrets Operator가 생성한 Secret에 자동 부여되는 라벨
+      - "reconcile.external-secrets.io/created-by"
+    exemptSecretNames:
+      # 시스템/인프라 용도 시크릿 예외
+      - "sh.helm.release.v1.*"
+---
+# 정책 2: 취약한 (짧은) 시크릿 값 경고
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sBlockPlainSecretPatterns
+metadata:
+  name: block-weak-secrets
+spec:
+  # 짧은 비밀번호는 경고만 (차단하지 않음)
+  enforcementAction: warn
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Secret"]
+    namespaces:
+      - dev
+      - staging
+      - prod
+    excludedNamespaces:
+      - kube-system
+      - kube-public
+      - cert-manager
+      - vault
+      - external-secrets
+      - secret-system
+      - monitoring
+      - gatekeeper-system
+  parameters:
+    maxBase64DecodedLength: 8

@@ -1,0 +1,121 @@
+---
+# 평문 시크릿 (Phase 4에서 Gatekeeper가 차단할 대상의 예시)
+# 이 파일은 "잘못된 예시"로 문서화 용도. 실제 배포는 sealed-secret 버전 사용.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sample-db-credentials
+  namespace: dev
+  labels:
+    app: sample-app
+  # 주의: 어노테이션 없음 → Phase 4에서 정책 위반으로 차단됨
+type: Opaque
+data:
+  # echo -n 'admin' | base64
+  DB_USERNAME: YWRtaW4=
+  # echo -n 'super-secret-password-123' | base64
+  DB_PASSWORD: c3VwZXItc2VjcmV0LXBhc3N3b3JkLTEyMw==
+  # echo -n 'postgresql://db-host:5432/myapp' | base64
+  DB_HOST: cG9zdGdyZXNxbDovL2RiLWhvc3Q6NTQzMi9teWFwcA==
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sample-app
+  namespace: dev
+  labels:
+    app: sample-app
+  annotations:
+    # Phase 5: Reloader가 이 어노테이션을 보고 Secret 변경 시 자동 재시작
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sample-app
+  template:
+    metadata:
+      labels:
+        app: sample-app
+    spec:
+      containers:
+        - name: app
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+          env:
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: sample-db-credentials
+                  key: DB_USERNAME
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sample-db-credentials
+                  key: DB_PASSWORD
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: sample-db-credentials
+                  key: DB_HOST
+          # 시크릿 값이 제대로 주입되었는지 확인용 startup probe
+          startupProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - '[ -n "$DB_USERNAME" ] && [ -n "$DB_PASSWORD" ]'
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          # ConfigMap으로 커스텀 index.html 마운트 (시크릿 상태 표시)
+          volumeMounts:
+            - name: html
+              mountPath: /usr/share/nginx/html
+      volumes:
+        - name: html
+          configMap:
+            name: sample-app-html
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sample-app-html
+  namespace: dev
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html>
+    <head><title>Secret Platform - Sample App</title></head>
+    <body>
+      <h1>K8s Secret Management Platform - Sample App</h1>
+      <p>This app reads database credentials from Kubernetes Secrets.</p>
+      <p>Status: Running</p>
+      <hr>
+      <p><strong>Note:</strong> DB_USERNAME and DB_PASSWORD are injected via environment variables from a Secret.</p>
+      <p>In Phase 2+, these secrets will be managed by Sealed Secrets / External Secrets Operator.</p>
+    </body>
+    </html>
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sample-app
+  namespace: dev
+  labels:
+    app: sample-app
+spec:
+  type: NodePort
+  selector:
+    app: sample-app
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30080

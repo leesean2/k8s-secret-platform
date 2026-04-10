@@ -1,0 +1,21 @@
+# Sealed Secrets private keys (NEVER commit these)
+sealed-secrets-keys-backup.yaml
+*-pub-cert.pem
+
+# Vault tokens
+eso-vault-token
+
+# Generated SealedSecret files (contain cluster-specific encrypted data)
+manifests/sealed-secrets/*.yaml
+
+# OS / IDE
+.DS_Store
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# Temporary files
+*.tar.gz
+/tmp/

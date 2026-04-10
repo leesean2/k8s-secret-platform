@@ -1,0 +1,16 @@
+# Gatekeeper가 Namespace 객체를 캐시하도록 설정
+# (네임스페이스 라벨 기반 정책에 필요)
+apiVersion: config.gatekeeper.sh/v1alpha1
+kind: Config
+metadata:
+  name: config
+  namespace: gatekeeper-system
+spec:
+  sync:
+    syncOnly:
+      - group: ""
+        version: "v1"
+        kind: "Namespace"
+      - group: ""
+        version: "v1"
+        kind: "Secret"
