@@ -217,6 +217,32 @@ vault kv put secret/dev/db-credentials DB_PASSWORD="new-password-123"
 
 ---
 
+## SecretOps Console (웹 대시보드)
+
+브라우저에서 바로 실행되는 단독 HTML 대시보드가 포함되어 있습니다. 클러스터 설정 없이도 플랫폼 구조와 상태를 시각적으로 확인할 수 있습니다.
+
+```bash
+# 클론 후 바로 열기
+open index.html   # macOS
+start index.html  # Windows
+xdg-open index.html  # Linux
+```
+
+| 탭 | 설명 |
+|---|---|
+| **Dashboard** | Secret 총수 · 네임스페이스 분포 · 컴포넌트 헬스 한눈에 보기 |
+| **Secrets** | 전체 Secret 목록 및 상세 메타데이터 조회 |
+| **Sync** | HashiCorp Vault · External Secrets 동기화 상태 |
+| **Policy** | OPA/Gatekeeper 정책 현황 및 Audit 로그 |
+
+> **파일 구조 추가:**
+> ```
+> index.html                          # 브라우저에서 바로 열 수 있는 웹 대시보드
+> SecretOps Console (standalone).html # 원본 번들 파일
+> ```
+
+---
+
 ## 라이선스
 
 MIT License
