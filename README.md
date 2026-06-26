@@ -219,27 +219,33 @@ vault kv put secret/dev/db-credentials DB_PASSWORD="new-password-123"
 
 ## SecretOps Console (웹 대시보드)
 
-브라우저에서 바로 실행되는 단독 HTML 대시보드가 포함되어 있습니다. 클러스터 설정 없이도 플랫폼 구조와 상태를 시각적으로 확인할 수 있습니다.
+두 가지 대시보드가 포함되어 있습니다.
+
+| 파일 | 설명 |
+|---|---|
+| `index.html` | 목 데이터 기반 UI 미리보기 (클러스터 불필요) |
+| **`live-dashboard.html`** | **실제 클러스터 데이터 실시간 연동** (kubectl proxy 필요) |
+
+### 라이브 대시보드 실행 (실제 수치)
 
 ```bash
-# 클론 후 바로 열기
-open index.html   # macOS
-start index.html  # Windows
-xdg-open index.html  # Linux
+# 방법 1: 자동 스크립트 (WSL2/Linux/macOS)
+./scripts/start-live-dashboard.sh
+
+# 방법 2: 수동 실행
+kubectl proxy --port=8001   # 터미널에서 실행 후 유지
+# 브라우저에서 live-dashboard.html 열기
 ```
 
-| 탭 | 설명 |
-|---|---|
-| **Dashboard** | Secret 총수 · 네임스페이스 분포 · 컴포넌트 헬스 한눈에 보기 |
-| **Secrets** | 전체 Secret 목록 및 상세 메타데이터 조회 |
-| **Sync** | HashiCorp Vault · External Secrets 동기화 상태 |
-| **Policy** | OPA/Gatekeeper 정책 현황 및 Audit 로그 |
+라이브 대시보드는 `kubectl proxy`를 통해 K8s API에서 직접 데이터를 가져옵니다.  
+30초마다 자동 갱신되며, 연결 실패 시 화면에 가이드가 표시됩니다.
 
-> **파일 구조 추가:**
-> ```
-> index.html                          # 브라우저에서 바로 열 수 있는 웹 대시보드
-> SecretOps Console (standalone).html # 원본 번들 파일
-> ```
+| 탭 | 실제 데이터 출처 |
+|---|---|
+| **Dashboard** | `/api/v1/secrets`, `/api/v1/pods` — 네임스페이스별 시크릿 수 · 컴포넌트 Pod Ready 상태 |
+| **Secrets** | `/api/v1/secrets` — 전체 시크릿 목록 (키 이름만 표시, 값 미노출) |
+| **Sync** | `/apis/external-secrets.io/v1beta1/externalsecrets` — ESO 동기화 상태 · Vault Pod 상태 |
+| **Policy** | `/apis/templates.gatekeeper.sh/v1/constrainttemplates` — Gatekeeper 정책 템플릿 |
 
 ---
 

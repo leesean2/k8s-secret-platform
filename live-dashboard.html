@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>SecretOps Console — Live</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#faf9f5;--card:#fff;--border:#ebedf0;
+  --sidebar:#16181d;--accent:#7c3aed;--accent-l:#a78bfa;
+  --text:#3d4651;--muted:#8a93a0;
+  --green:#0e9f6e;--red:#d92020;--yellow:#b45309;--blue:#1f6feb;
+}
+body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--text);display:flex;min-height:100vh}
+a{color:inherit;text-decoration:none}
+/* ── Sidebar ── */
+.sidebar{width:216px;flex-shrink:0;background:var(--sidebar);display:flex;flex-direction:column;padding:20px 0;position:sticky;top:0;height:100vh;overflow:hidden}
+.logo{display:flex;align-items:center;gap:10px;padding:0 18px 22px;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:12px}
+.logo-icon{width:32px;height:32px;border-radius:8px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0}
+.logo-title{font-size:14px;font-weight:700;color:#fff;line-height:1.1}
+.logo-sub{font-size:10px;color:var(--muted);margin-top:1px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 18px;margin:1px 8px;border-radius:8px;cursor:pointer;color:var(--muted);font-size:13px;font-weight:500;transition:all .12s;user-select:none}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav-item.active{background:rgba(124,58,237,.22);color:var(--accent-l)}
+.nav-item svg{flex-shrink:0;opacity:.65}
+.nav-item.active svg{opacity:1}
+.sidebar-footer{margin-top:auto;padding:14px 18px 0;border-top:1px solid rgba(255,255,255,.07);font-size:11px;color:var(--muted)}
+.sidebar-footer code{display:block;margin-top:6px;font-family:monospace;font-size:11px;color:#a78bfa;background:rgba(255,255,255,.07);padding:6px 9px;border-radius:6px;line-height:1.5;word-break:break-all}
+/* ── Main ── */
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{height:60px;flex-shrink:0;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 28px;gap:14px;position:sticky;top:0;z-index:20}
+.topbar-title{font-size:16px;font-weight:700;letter-spacing:-.2px}
+.topbar-sub{font-size:11.5px;color:var(--muted);margin-top:1px}
+.cluster-badge{display:flex;align-items:center;gap:7px;height:34px;padding:0 12px;border:1px solid var(--border);border-radius:9px;background:var(--card);font-size:12px;font-weight:600;white-space:nowrap}
+.cdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.refresh-btn{height:34px;padding:0 14px;border-radius:9px;background:var(--accent);color:#fff;font-size:12px;font-weight:600;border:none;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .12s}
+.refresh-btn:hover{background:#6d28d9}
+.refresh-btn:disabled{opacity:.5;cursor:default}
+.last-sync{font-size:11px;color:var(--muted);white-space:nowrap}
+.content{flex:1;overflow:auto;padding:24px 28px 60px}
+/* ── Cards ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px}
+.kpi-head{display:flex;align-items:center;gap:8px;margin-bottom:13px}
+.kpi-icon{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.kpi-label{font-size:12px;font-weight:600;color:var(--muted)}
+.kpi-val{font-size:28px;font-weight:700;letter-spacing:-1px;line-height:1}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:6px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px}
+.card-hd{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:14px;font-weight:700}
+.card-sub{font-size:11.5px;color:var(--muted);margin-top:1px}
+.two-col{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-bottom:14px}
+/* ── Table ── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;padding:10px 18px;border-bottom:1px solid var(--border);text-align:left;background:#fafbfc;white-space:nowrap}
+tbody tr{border-bottom:1px solid #f5f6f8;transition:background .08s}
+tbody tr:hover{background:#faf8ff}
+tbody td{padding:11px 18px;font-size:13px;vertical-align:middle}
+tbody tr:last-child{border-bottom:none}
+/* ── Misc ── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:5px;font-size:10.5px;font-weight:600;white-space:nowrap}
+.bdot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.mono{font-family:'JetBrains Mono','Fira Code',ui-monospace,monospace}
+.ns-bar{height:7px;border-radius:4px;background:#f0f1f4;overflow:hidden;margin-top:5px}
+.ns-fill{height:100%;border-radius:4px}
+.health-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:16px}
+.health-item{padding:12px 14px;border:1px solid var(--border);border-radius:10px}
+.health-name{font-size:12.5px;font-weight:700;margin-bottom:2px}
+.health-role{font-size:11px;color:var(--muted);margin-bottom:8px}
+.health-st{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600}
+.empty{text-align:center;padding:36px 20px;color:var(--muted);font-size:13px;line-height:1.7}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(124,58,237,.25);border-top-color:var(--accent);border-radius:50%;animation:spin .5s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.err-box{background:#1f0d0d;border:1px solid #4d1a1a;border-radius:12px;padding:20px 24px;margin-bottom:18px;display:flex;align-items:flex-start;gap:14px}
+.err-icon{width:38px;height:38px;border-radius:9px;background:rgba(217,32,32,.15);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.err-box h3{font-size:14px;font-weight:700;color:#fff;margin-bottom:4px}
+.err-box p{font-size:12.5px;color:#8a93a0;line-height:1.6}
+.err-box code{font-family:monospace;background:rgba(255,255,255,.1);padding:2px 6px;border-radius:4px;font-size:12px;color:#a78bfa}
+.help-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px 24px}
+.help-card h4{font-size:13px;font-weight:700;margin-bottom:10px}
+.help-card li{font-size:12.5px;color:var(--muted);line-height:2}
+.help-card code{font-family:monospace;background:#f0f1f4;padding:1px 5px;border-radius:3px;font-size:12px;color:var(--text)}
+.tag{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10.5px;font-weight:600;background:#f0f1f4;color:#6b7280}
+.section-gap{margin-bottom:14px}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ SIDEBAR ═══════════ -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V8a5 5 0 0 1 10 0v3"/></svg>
+    </div>
+    <div>
+      <div class="logo-title">SecretOps</div>
+      <div class="logo-sub">Live Console</div>
+    </div>
+  </div>
+  <nav id="nav">
+    <div class="nav-item active" data-tab="dashboard">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" data-tab="secrets">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V8a5 5 0 0 1 10 0v3"/></svg>
+      Secrets
+    </div>
+    <div class="nav-item" data-tab="sync">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+      Sync
+    </div>
+    <div class="nav-item" data-tab="policy">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Policy
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    kubectl proxy 필요
+    <code>kubectl proxy --port=8001</code>
+  </div>
+</aside>
+
+<!-- ═══════════ MAIN ═══════════ -->
+<div class="main">
+  <header class="topbar">
+    <div>
+      <div class="topbar-title" id="pageTitle">Dashboard</div>
+      <div class="topbar-sub" id="pageSub">클러스터 전체 현황</div>
+    </div>
+    <div class="cluster-badge" id="clusterBadge">
+      <div class="cdot" style="background:#9aa2ae"></div>
+      <span style="color:#9aa2ae">연결 중…</span>
+    </div>
+    <span class="last-sync" id="lastSync"></span>
+    <button class="refresh-btn" id="refreshBtn" onclick="loadAll()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+      새로고침
+    </button>
+  </header>
+  <main class="content" id="content">
+    <div class="empty"><div class="spin" style="width:24px;height:24px;margin:0 auto 12px"></div>클러스터 데이터를 불러오는 중…</div>
+  </main>
+</div>
+
+<script>
+'use strict';
+const API = 'http://localhost:8001';
+let G = { tab:'dashboard', data:null, err:null, loading:true };
+let _timer = null;
+
+// ─── Nav ──────────────────────────────────────────────────────────────────────
+document.getElementById('nav').addEventListener('click', e => {
+  const item = e.target.closest('[data-tab]');
+  if (!item) return;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  item.classList.add('active');
+  G.tab = item.dataset.tab;
+  render();
+});
+
+// ─── Fetch ────────────────────────────────────────────────────────────────────
+async function api(path) {
+  const r = await fetch(API + path, { headers:{ Accept:'application/json' }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(`${r.status} ${path}`);
+  return r.json();
+}
+
+async function loadAll() {
+  G.loading = true;
+  document.getElementById('refreshBtn').disabled = true;
+  render();
+  try {
+    const [version, secrets, namespaces, pods] = await Promise.all([
+      api('/version'),
+      api('/api/v1/secrets'),
+      api('/api/v1/namespaces'),
+      api('/api/v1/pods'),
+    ]);
+    let externalSecrets=[], secretStores=[], constraintTemplates=[], sealedSecrets=[];
+    await Promise.allSettled([
+      api('/apis/external-secrets.io/v1beta1/externalsecrets').then(r=>externalSecrets=r.items||[]),
+      api('/apis/external-secrets.io/v1beta1/clustersecretstores').then(r=>secretStores=r.items||[]),
+      api('/apis/templates.gatekeeper.sh/v1/constrainttemplates').then(r=>constraintTemplates=r.items||[]),
+      api('/apis/bitnami.com/v1alpha1/sealedsecrets').then(r=>sealedSecrets=r.items||[]),
+    ]);
+    G.data = { version, secrets:secrets.items||[], namespaces:namespaces.items||[], pods:pods.items||[], externalSecrets, secretStores, constraintTemplates, sealedSecrets };
+    G.err = null;
+    document.getElementById('lastSync').textContent = '마지막 갱신: ' + new Date().toLocaleTimeString('ko-KR');
+  } catch(e) {
+    G.err = e.message;
+    document.getElementById('lastSync').textContent = '';
+  }
+  G.loading = false;
+  document.getElementById('refreshBtn').disabled = false;
+  render();
+  clearTimeout(_timer);
+  _timer = setTimeout(loadAll, 30000);
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+const SYS_NS = new Set(['kube-system','kube-public','kube-node-lease']);
+const appSecrets = () => (G.data?.secrets||[]).filter(s => !SYS_NS.has(nsOf(s)));
+const nsOf = s => s.metadata?.namespace||'—';
+const nameOf = s => s.metadata?.name||'—';
+
+function age(s) {
+  const ms = Date.now() - new Date(s.metadata?.creationTimestamp).getTime();
+  if (isNaN(ms)) return '—';
+  const d=Math.floor(ms/864e5), h=Math.floor((ms%864e5)/36e5), m=Math.floor((ms%36e5)/6e4);
+  return d>0?`${d}d ${h}h 전`:h>0?`${h}h ${m}m 전`:`${m}m 전`;
+}
+
+const TYPE_STYLE = {
+  'Opaque':['#edf0fd','#4361ee'],
+  'kubernetes.io/tls':['#e3f5ee','#0e7a52'],
+  'kubernetes.io/service-account-token':['#fdf2e2','#b45309'],
+  'kubernetes.io/dockerconfigjson':['#fde8f5','#9d1a7a'],
+  'kubernetes.io/dockercfg':['#fde8f5','#9d1a7a'],
+  'kubernetes.io/basic-auth':['#fde8e8','#d92020'],
+  'kubernetes.io/ssh-auth':['#f0f4ff','#4f46e5'],
+  'bootstrap.kubernetes.io/token':['#f5f0ff','#7c3aed'],
+};
+function typeBadge(t) {
+  const [bg,color]=TYPE_STYLE[t]||['#f0f1f4','#6b7280'];
+  const label = t.replace('kubernetes.io/','k8s/').replace('bootstrap.kubernetes.io/','boot/');
+  return `<span class="badge" style="background:${bg};color:${color}">${esc(label)}</span>`;
+}
+
+function podH(search) {
+  const all = (G.data?.pods||[]).filter(p=>nameOf(p).includes(search)||(p.metadata?.namespace||'').includes(search));
+  if (!all.length) return { ready:false, text:'Not Found', count:'0/0' };
+  const ok = all.filter(p=>(p.status?.conditions||[]).some(c=>c.type==='Ready'&&c.status==='True')).length;
+  return { ready: ok===all.length && all.length>0, text: ok===all.length&&all.length>0?'Ready':`${ok}/${all.length} Ready`, count:`${ok}/${all.length}` };
+}
+
+function esc(s){ const d=document.createElement('div');d.textContent=s;return d.innerHTML; }
+
+function statusBadge(ok, yes='Running', no='Not Found') {
+  return `<span class="badge" style="background:${ok?'#e3f5ee':'#fde8e8'};color:${ok?'#0e7a52':'#d92020'}"><div class="bdot" style="background:${ok?'#0e9f6e':'#d92020'}"></div>${ok?yes:no}</span>`;
+}
+
+// ─── Render ───────────────────────────────────────────────────────────────────
+function render() {
+  updateTopbar();
+  const el = document.getElementById('content');
+  if (G.loading) {
+    el.innerHTML = '<div class="empty"><div class="spin" style="width:24px;height:24px;margin:0 auto 12px"></div>로딩 중…</div>';
+    return;
+  }
+
+  const META = {
+    dashboard:['Dashboard','클러스터 전체 현황'],
+    secrets:['Secrets','전체 시크릿 목록'],
+    sync:['Sync','ESO · Vault 동기화 상태'],
+    policy:['Policy','OPA/Gatekeeper 정책 현황'],
+  };
+  const [t,s] = META[G.tab]||META.dashboard;
+  document.getElementById('pageTitle').textContent = t;
+  document.getElementById('pageSub').textContent   = s;
+
+  if (G.err) { el.innerHTML = renderError(); return; }
+  if (!G.data){ el.innerHTML = '<div class="empty">데이터 없음</div>'; return; }
+
+  const views = { dashboard:renderDash, secrets:renderSecrets, sync:renderSync, policy:renderPolicy };
+  el.innerHTML = (views[G.tab]||renderDash)();
+}
+
+function updateTopbar() {
+  const b = document.getElementById('clusterBadge');
+  if (G.loading) {
+    b.innerHTML = '<div class="cdot" style="background:#9aa2ae"></div><span style="color:#9aa2ae">연결 중…</span>';
+    return;
+  }
+  if (G.err) {
+    b.innerHTML = '<div class="cdot" style="background:#d92020;box-shadow:0 0 0 3px rgba(217,32,32,.15)"></div><span style="color:#d92020">연결 실패</span>';
+    return;
+  }
+  const v = G.data?.version?.gitVersion || '연결됨';
+  b.innerHTML = `<div class="cdot" style="background:#0e9f6e;box-shadow:0 0 0 3px rgba(14,159,110,.14)"></div><span>${esc(v)}</span>`;
+}
+
+function renderError() {
+  return `
+  <div class="err-box">
+    <div class="err-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d92020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg></div>
+    <div>
+      <h3>kubectl proxy에 연결할 수 없습니다</h3>
+      <p>오류: <code>${esc(G.err)}</code></p>
+      <p style="margin-top:6px">프록시를 시작한 뒤 새로고침하세요: <code>kubectl proxy --port=8001 --accept-hosts='.*'</code></p>
+    </div>
+  </div>
+  <div class="help-card">
+    <h4>연결 방법 (3단계)</h4>
+    <ol style="padding-left:18px">
+      <li>클러스터 확인: <code>kubectl cluster-info</code></li>
+      <li>프록시 시작: <code>kubectl proxy --port=8001</code></li>
+      <li>이 페이지 새로고침 (또는 위 버튼 클릭)</li>
+    </ol>
+    <p style="margin-top:10px;font-size:12px;color:var(--muted)">WSL2 환경이라면 <code>scripts/start-live-dashboard.sh</code>를 실행하면 자동으로 프록시가 시작됩니다.</p>
+  </div>`;
+}
+
+// ─── Dashboard ────────────────────────────────────────────────────────────────
+function renderDash() {
+  const secs = appSecrets();
+  const { pods, externalSecrets, sealedSecrets } = G.data;
+
+  // Namespace distribution
+  const nsCnt = {};
+  secs.forEach(s => { const n=nsOf(s); nsCnt[n]=(nsCnt[n]||0)+1; });
+  const nsRows = Object.entries(nsCnt).sort((a,b)=>b[1]-a[1]);
+  const maxNs = nsRows[0]?.[1]||1;
+  const NS_COLORS = ['#7c3aed','#a78bfa','#c4b5fd','#1f6feb','#0e9f6e','#f59e0b','#ec4899','#14b8a6'];
+
+  // Type distribution
+  const typCnt = {};
+  secs.forEach(s => { const t=s.type||'Opaque'; typCnt[t]=(typCnt[t]||0)+1; });
+
+  // Components
+  const COMPS = [
+    { name:'Sealed Secrets', role:'GitOps 암호화',      key:'sealed-secrets' },
+    { name:'HashiCorp Vault', role:'시크릿 저장소',      key:'vault' },
+    { name:'Ext. Secrets Op.',role:'ESO 동기화',         key:'external-secrets' },
+    { name:'OPA Gatekeeper',  role:'정책 엔진',           key:'gatekeeper' },
+    { name:'cert-manager',    role:'TLS 자동화',          key:'cert-manager' },
+    { name:'Reloader',        role:'자동 재시작',         key:'reloader' },
+  ];
+  const comps = COMPS.map(c=>({...c,...podH(c.key)}));
+  const readyCnt = comps.filter(c=>c.ready).length;
+
+  return `
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-head">
+        <div class="kpi-icon" style="background:#e8effd;color:#1f6feb">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V8a5 5 0 0 1 10 0v3"/></svg>
+        </div>
+        <span class="kpi-label">전체 시크릿</span>
+      </div>
+      <div class="kpi-val">${secs.length}</div>
+      <div class="kpi-sub">앱 네임스페이스 기준</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-head">
+        <div class="kpi-icon" style="background:#e3f5ee;color:#0e7a52">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v13H3z"/><path d="M8 21h8m-4-5v5"/></svg>
+        </div>
+        <span class="kpi-label">네임스페이스</span>
+      </div>
+      <div class="kpi-val">${Object.keys(nsCnt).length}</div>
+      <div class="kpi-sub">시크릿 보유 NS</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-head">
+        <div class="kpi-icon" style="background:${readyCnt===comps.length?'#e3f5ee':'#fde8e8'};color:${readyCnt===comps.length?'#0e7a52':'#d92020'}">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <span class="kpi-label">컴포넌트 헬스</span>
+      </div>
+      <div class="kpi-val">${readyCnt}<span style="font-size:16px;font-weight:500;color:var(--muted)">/${comps.length}</span></div>
+      <div class="kpi-sub">Pod Ready 상태</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-head">
+        <div class="kpi-icon" style="background:#fdf2e2;color:#b45309">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+        </div>
+        <span class="kpi-label">External Secrets</span>
+      </div>
+      <div class="kpi-val">${externalSecrets.length}</div>
+      <div class="kpi-sub">ESO 동기화 리소스</div>
+    </div>
+  </div>
+
+  <div class="two-col section-gap">
+    <div class="card">
+      <div class="card-hd"><div><div class="card-title">네임스페이스별 시크릿</div><div class="card-sub">시스템 NS 제외 — 총 ${secs.length}개</div></div></div>
+      <div style="padding:14px 18px 16px;display:flex;flex-direction:column;gap:11px">
+        ${nsRows.length ? nsRows.map(([n,c],i)=>`
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+              <span class="mono" style="font-size:12.5px;font-weight:600">${esc(n)}</span>
+              <span style="font-size:12px;font-weight:600;color:var(--muted)">${c}</span>
+            </div>
+            <div class="ns-bar"><div class="ns-fill" style="width:${Math.round(c/maxNs*100)}%;background:${NS_COLORS[i]||'#9aa2ae'}"></div></div>
+          </div>`).join('')
+        : '<div class="empty" style="padding:14px">시크릿이 없습니다</div>'}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><div><div class="card-title">시크릿 타입 분포</div><div class="card-sub">전체 ${secs.length}개 기준</div></div></div>
+      <div style="padding:14px 18px 16px;display:flex;flex-direction:column;gap:9px">
+        ${Object.entries(typCnt).sort((a,b)=>b[1]-a[1]).map(([t,c])=>`
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border:1px solid var(--border);border-radius:8px">
+            ${typeBadge(t)}
+            <span style="font-size:13px;font-weight:700">${c}</span>
+          </div>`).join('')
+        ||'<div class="empty" style="padding:14px">데이터 없음</div>'}
+      </div>
+    </div>
+  </div>
+
+  <div class="card section-gap">
+    <div class="card-hd"><div><div class="card-title">컴포넌트 헬스</div><div class="card-sub">Pod Ready 상태 기준 (실시간)</div></div></div>
+    <div class="health-grid">
+      ${comps.map(c=>`
+        <div class="health-item">
+          <div class="health-name">${esc(c.name)}</div>
+          <div class="health-role">${esc(c.role)}</div>
+          <div class="health-st" style="color:${c.ready?'#0e9f6e':c.text==='Not Found'?'#9aa2ae':'#d92020'}">
+            <div class="cdot" style="background:${c.ready?'#0e9f6e':c.text==='Not Found'?'#9aa2ae':'#d92020'}"></div>
+            ${esc(c.text)}
+          </div>
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+// ─── Secrets ──────────────────────────────────────────────────────────────────
+function renderSecrets() {
+  const secs = appSecrets();
+  return `
+  <div class="card">
+    <div class="card-hd">
+      <div><div class="card-title">전체 시크릿 (${secs.length})</div><div class="card-sub">시스템 네임스페이스(kube-system 등) 제외</div></div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>이름</th><th>네임스페이스</th><th>타입</th><th>키 수</th><th>생성</th></tr></thead>
+        <tbody>
+          ${secs.map(s=>`
+            <tr>
+              <td class="mono" style="font-weight:600">${esc(nameOf(s))}</td>
+              <td class="mono" style="color:var(--muted)">${esc(nsOf(s))}</td>
+              <td>${typeBadge(s.type||'Opaque')}</td>
+              <td style="color:var(--muted);text-align:center">${Object.keys(s.data||{}).length}</td>
+              <td style="color:var(--muted);white-space:nowrap">${age(s)}</td>
+            </tr>`).join('')
+          ||'<tr><td colspan="5" class="empty">시크릿이 없습니다</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// ─── Sync ─────────────────────────────────────────────────────────────────────
+function renderSync() {
+  const { pods, externalSecrets, secretStores } = G.data;
+
+  const vaultPods = pods.filter(p=>nameOf(p).includes('vault')&&!nameOf(p).includes('agent'));
+  const esoPods   = pods.filter(p=>nameOf(p).includes('external-secrets'));
+  const vaultOk   = vaultPods.some(p=>(p.status?.conditions||[]).some(c=>c.type==='Ready'&&c.status==='True'));
+
+  const podRow = p => {
+    const ok = (p.status?.conditions||[]).some(c=>c.type==='Ready'&&c.status==='True');
+    const ns  = p.metadata?.namespace||'—';
+    return `<div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)">
+      <div>
+        <div class="mono" style="font-size:12px;font-weight:600">${esc(nameOf(p))}</div>
+        <div style="font-size:11px;color:var(--muted)">${esc(ns)}</div>
+      </div>
+      ${statusBadge(ok,'Ready','Not Ready')}
+    </div>`;
+  };
+
+  return `
+  <div class="two-col section-gap">
+    <div class="card" style="padding:18px 20px">
+      <div style="display:flex;align-items:center;gap:11px;margin-bottom:14px">
+        <div style="width:34px;height:34px;border-radius:9px;background:#23272f;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <div style="min-width:0">
+          <div style="font-size:14px;font-weight:700">HashiCorp Vault</div>
+          <div class="mono" style="font-size:11.5px;color:var(--muted)">vault Pod 상태</div>
+        </div>
+        ${statusBadge(vaultOk,'Unsealed','확인 필요')}
+      </div>
+      ${vaultPods.length ? vaultPods.map(podRow).join('') : '<div class="empty" style="padding:12px">Vault Pod를 찾을 수 없습니다</div>'}
+    </div>
+    <div class="card" style="padding:18px 20px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:3px">External Secrets Operator</div>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:14px">ESO 컨트롤러 파드 상태</div>
+      ${esoPods.length ? esoPods.map(podRow).join('') : '<div class="empty" style="padding:12px">ESO Pod를 찾을 수 없습니다</div>'}
+    </div>
+  </div>
+
+  <div class="card section-gap">
+    <div class="card-hd"><div><div class="card-title">ClusterSecretStore (${secretStores.length})</div><div class="card-sub">Vault 연결 스토어</div></div></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>이름</th><th>Provider</th><th>상태</th><th>생성</th></tr></thead>
+        <tbody>
+          ${secretStores.map(ss=>{
+            const cond = (ss.status?.conditions||[]).find(c=>c.type==='Ready');
+            const ok = cond?.status==='True';
+            const prov = ss.spec?.provider ? Object.keys(ss.spec.provider)[0] : '—';
+            return `<tr>
+              <td class="mono" style="font-weight:600">${esc(nameOf(ss))}</td>
+              <td class="mono" style="color:var(--muted);font-size:12px">${esc(prov)}</td>
+              <td>${statusBadge(ok,'Ready','Error')}</td>
+              <td style="color:var(--muted)">${age(ss)}</td>
+            </tr>`;
+          }).join('')||'<tr><td colspan="4" class="empty">ClusterSecretStore가 없습니다</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd"><div><div class="card-title">ExternalSecret (${externalSecrets.length})</div><div class="card-sub">동기화 리소스 상태</div></div></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>이름</th><th>네임스페이스</th><th>SecretStore</th><th>상태</th><th>마지막 동기화</th></tr></thead>
+        <tbody>
+          ${externalSecrets.map(es=>{
+            const cond = (es.status?.conditions||[]).find(c=>c.type==='Ready');
+            const ok   = cond?.status==='True';
+            const store = es.spec?.secretStoreRef?.name||es.spec?.secretStoreRef?.clusterSecretStoreRef||'—';
+            const lastSync = es.status?.refreshTime ? new Date(es.status.refreshTime).toLocaleString('ko-KR') : '—';
+            return `<tr>
+              <td class="mono" style="font-weight:600">${esc(nameOf(es))}</td>
+              <td class="mono" style="color:var(--muted)">${esc(es.metadata?.namespace||'—')}</td>
+              <td class="mono" style="font-size:12px;color:var(--muted)">${esc(String(store))}</td>
+              <td>${statusBadge(ok,'Synced','Error')}</td>
+              <td style="font-size:12px;color:var(--muted);white-space:nowrap">${esc(lastSync)}</td>
+            </tr>`;
+          }).join('')||'<tr><td colspan="5" class="empty">ExternalSecret 리소스가 없습니다<br><span style="font-size:11px">ESO 미설치 또는 리소스가 아직 없습니다</span></td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// ─── Policy ───────────────────────────────────────────────────────────────────
+function renderPolicy() {
+  const { constraintTemplates, pods } = G.data;
+  const gkPods = pods.filter(p=>nameOf(p).includes('gatekeeper'));
+  const gkOk   = gkPods.some(p=>(p.status?.conditions||[]).some(c=>c.type==='Ready'&&c.status==='True'));
+
+  return `
+  <div class="card section-gap" style="padding:18px 20px">
+    <div style="display:flex;align-items:center;gap:11px">
+      <div style="width:34px;height:34px;border-radius:9px;background:#1a1f2e;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <div>
+        <div style="font-size:14px;font-weight:700">OPA / Gatekeeper</div>
+        <div style="font-size:11.5px;color:var(--muted)">${gkPods.length}개 Pod 감지</div>
+      </div>
+      ${statusBadge(gkOk,'Running', gkPods.length?'Not Ready':'Not Found')}
+    </div>
+    ${gkPods.length ? `<div style="margin-top:14px;display:flex;flex-direction:column;gap:8px">
+      ${gkPods.map(p=>{
+        const ok=(p.status?.conditions||[]).some(c=>c.type==='Ready'&&c.status==='True');
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--border)">
+          <span class="mono" style="font-size:12px">${esc(nameOf(p))}</span>
+          ${statusBadge(ok,'Ready','Not Ready')}
+        </div>`;
+      }).join('')}
+    </div>`:''}
+  </div>
+
+  <div class="card">
+    <div class="card-hd"><div><div class="card-title">ConstraintTemplate (${constraintTemplates.length})</div><div class="card-sub">정책 템플릿 목록</div></div></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>이름</th><th>Kind (CRD)</th><th>생성</th></tr></thead>
+        <tbody>
+          ${constraintTemplates.map(ct=>{
+            const kind = ct.spec?.crd?.spec?.names?.kind||'—';
+            return `<tr>
+              <td class="mono" style="font-weight:600">${esc(nameOf(ct))}</td>
+              <td><span class="tag mono">${esc(kind)}</span></td>
+              <td style="color:var(--muted)">${age(ct)}</td>
+            </tr>`;
+          }).join('')
+          ||`<tr><td colspan="3" class="empty">
+            ConstraintTemplate가 없습니다<br>
+            <span style="font-size:11px">manifests/gatekeeper/ 배포 후 확인: <code style="background:#f0f1f4;padding:1px 4px;border-radius:3px">kubectl apply -f manifests/gatekeeper/</code></span>
+          </td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+loadAll();
+</script>
+</body>
+</html>
